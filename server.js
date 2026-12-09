@@ -16,7 +16,6 @@ app.get('/api/health', (req, res) => {
     res.json({ status: "OK", message: "Сервер и БД работают" });
 });
 
-// --- СТАТИСТИКА ---
 app.get('/api/tasks/stats', (req, res) => {
     db.get("SELECT COUNT(*) as total, SUM(completed) as completed FROM tasks", [], (err, row) => {
         if (err) return sendError(res, 500, err.message);
@@ -28,7 +27,6 @@ app.get('/api/tasks/stats', (req, res) => {
     });
 });
 
-// --- ПОЛУЧЕНИЕ ЗАДАЧ (С ПОИСКОМ, ФИЛЬТРОМ И ПАГИНАЦИЕЙ) ---
 app.get('/api/tasks', (req, res) => {
     const { q, status, page = 1, limit = 10 } = req.query;
     
@@ -67,7 +65,6 @@ app.get('/api/tasks', (req, res) => {
     });
 });
 
-// --- ДОБАВЛЕНИЕ ЗАДАЧИ ---
 app.post('/api/tasks', (req, res) => {
     const { title } = req.body;
     if (!title || typeof title !== 'string') {
@@ -83,7 +80,6 @@ app.post('/api/tasks', (req, res) => {
     });
 });
 
-// --- ОБНОВЛЕНИЕ ЗАДАЧИ ---
 app.patch('/api/tasks/:id', (req, res) => {
     const { id } = req.params;
     const { title, completed } = req.body;
@@ -115,7 +111,6 @@ app.patch('/api/tasks/:id', (req, res) => {
     });
 });
 
-// --- УДАЛЕНИЕ ЗАДАЧИ ---
 app.delete('/api/tasks/:id', (req, res) => {
     const { id } = req.params;
     db.run("DELETE FROM tasks WHERE id = ?", id, function(err) {
