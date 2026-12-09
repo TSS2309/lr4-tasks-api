@@ -16,12 +16,6 @@ app.get('/api/health', (req, res) => {
     res.json({ status: "OK", message: "Сервер и БД работают" });
 });
 
-app.get('/api/tasks', (req, res) => {
-    db.all("SELECT * FROM tasks ORDER BY created_at DESC", [], (err, rows) => {
-        if (err) return sendError(res, 500, err.message);
-        res.json(rows);
-    });
-});
 
 app.post('/api/tasks', (req, res) => {
     const { title } = req.body;
@@ -67,7 +61,42 @@ app.patch('/api/tasks/:id', (req, res) => {
 
     db.run(query, values, function(err) {
         if (err) return sendError(res, 500, err.message);
-        if (this.changes === 0) return sendError(res, 404, "Задача не найдена");
+app.get('/api/tasks', (req, res) => {
+    const { q, status } = req.query;
+    
+    let query = "SELECT * FROM tasks";
+    let conditions = [];
+    let params = [];
+
+    // 1. Поиск по подстроке (без учета регистра для кириллицы)
+    if (q && q.trim() !== "") {
+        conditions.push("LOWER(title) LIKE LOWER(?)");
+        params.push(`%${q.trim()}%`);
+    }
+
+    // 2. Фильтр по статусу
+    if (status && status !== 'all') {
+        if (status === 'active') {
+            conditions.push("completed = 0");
+        } else if (status === 'completed') {
+            conditions.push("completed = 1");
+        } else {
+            return sendError(res, 400, "Недопустимое значение status. Используйте all, active или completed");
+        }
+    }
+
+    if (conditions.length > 0) {
+        query += " WHERE " + conditions.join(" AND ");
+    }
+
+    // 3. Сортировка: сначала новые по дате, при равенстве - по id
+    query += " ORDER BY created_at DESC, id DESC";
+
+    db.all(query, params, (err, rows) => {
+        if (err) return sendError(res, 500, err.message);
+        res.json(rows);
+    });
+});        if (this.changes === 0) return sendError(res, 404, "Задача не найдена");
         res.json({ message: "Задача обновлена" });
     });
 });
